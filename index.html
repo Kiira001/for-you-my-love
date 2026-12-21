@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I Love You Ring</title>
+<style>
+  html, body { margin:0; height:100%; overflow:hidden;
+    background: #000; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+  #label { position:fixed; left:0; right:0; bottom:14px; text-align:center;
+    color:#f4d9e1; font:15px system-ui, sans-serif; pointer-events:none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="label">Drag to turn &middot; tap a phrase for its language &middot; double-tap to replay</div>
+<script>
+// ---------- "I love you" in many languages. Add more as [language, phrase]. ----------
+const LOVE = [
+["English","I love you"],["Japanese","大好き"],["Chinese","我喜欢你"],["Korean","사랑해요"],["Arabic","أحبك"],["Egyptian Arabic","بحبك"],["French","Je t’aime"],
+["Spanish","Te amo"],["Italian","Ti amo"],["Portuguese","Eu te amo"],["German","Ich liebe dich"],["Japanese","愛してます"],["Chinese (Traditional)","我喜歡你"],["Korean","사랑합니다"],
+["Dutch","Ik hou van jou"],["Afrikaans","Ek is lief vir jou"],["Swedish","Jag älskar dig"],
+["Norwegian","Jeg elsker deg"],["Danish","Jeg elsker dig"],["Icelandic","Ég elska þig"],
+["Faroese","Eg elski teg"],["Finnish","Minä rakastan sinua"],["Estonian","Ma armastan sind"],
+["Latvian","Es tevi mīlu"],["Lithuanian","Aš tave myliu"],["Polish","Kocham cię"],["Japanese","あいしてる"],["Cantonese","我鍾意你"],["Korean","널 사랑해"],
+["Czech","Miluji tě"],["Slovak","Ľúbim ťa"],["Slovene","Ljubim te"],["Croatian","Volim te"],
+["Serbian","Волим те"],["Bulgarian","Обичам те"],["Macedonian","Те сакам"],["Russian","Я тебя люблю"],
+["Ukrainian","Я тебе кохаю"],["Belarusian","Я цябе кахаю"],["Romanian","Te iubesc"],
+["Hungarian","Szeretlek"],["Albanian","Të dua"],["Greek","Σ’ αγαπώ"],["Turkish","Seni seviyorum"],["Japanese","君が好き"],["Chinese","我好爱你"],["Korean","좋아해"],
+["Azerbaijani","Səni sevirəm"],["Kazakh","Мен сені жақсы көремін"],["Uzbek","Seni sevaman"],
+["Kyrgyz","Мен сени сүйөм"],["Tatar","Мин сине яратам"],["Tajik","Ман туро дӯст медорам"],
+["Mongolian","Би чамд хайртай"],["Armenian","Ես քեզ սիրում եմ"],["Georgian","მე შენ მიყვარხარ"],
+["Persian","دوستت دارم"],["Japanese","大好きだよ"],["Hokkien","我愛你"],["Korean","당신을 사랑합니다"],["Kurdish","Ez te hezdikim"],["Pashto","زه تا سره مینه لرم"],
+["Urdu","میں تم سے پیار کرتا ہوں"],["Hindi","मैं तुमसे प्यार करता हूँ"],["Bengali","আমি তোমাকে ভালোবাসি"],
+["Nepali","म तिमीलाई माया गर्छु"],["Sinhala","මම ඔයාට ආදරෙයි"],["Tamil","நான் உன்னை காதலிக்கிறேன்"],
+["Chinese","我爱你"],["Cantonese","我愛你"],["Japanese","愛してる"],["Korean","사랑해"],
+["Tibetan","ང་ཁྱེད་ལ་དགའ་པོ་ཡོད"],["Thai","ฉันรักคุณ"],["Japanese","あなたが好きです"],["Chinese","我很爱你"],["Korean","정말 사랑해"],["Lao","ຂ້ອຍຮັກເຈົ້າ"],["Khmer","ខ្ញុំស្រលាញ់អ្នក"],
+["Burmese","ငါမင်းကိုချစ်တယ်"],["Vietnamese","Anh yêu em"],["Indonesian","Aku cinta kamu"],
+["Malay","Saya cintakan awak"],["Tagalog","Mahal kita"],["Cebuano","Gihigugma tika"],
+["Javanese","Aku tresna kowe"],["Hawaiian","Aloha wau iā ʻoe"],["Samoan","Ou te alofa ia te oe"],
+["Maori","E aroha ana ahau ki a koe"],["Tongan","ʻOku ou ʻofa atu"],["Fijian","Au domoni iko"],
+["Swahili","Nakupenda"],["Japanese","愛しています"],["Chinese","我深爱着你"],["Korean","많이 사랑해"],["Amharic","እወድሃለሁ"],["Somali","Waan ku jeclahay"],["Hausa","Ina son ka"],
+["Yoruba","Mo nífẹ̀ẹ́ rẹ"],["Igbo","A hụrụ m gị n’anya"],["Zulu","Ngiyakuthanda"],
+["Xhosa","Ndiyakuthanda"],["Shona","Ndinokuda"],["Sesotho","Kea u rata"],["Setswana","Ke a go rata"],
+["Kinyarwanda","Ndagukunda"],["Lingala","Nalingi yo"],["Malagasy","Tiako ianao"],["Berber","ⵔⵉⵖ ⴽⵉ"],
+["Irish","Is breá liom tú"],["Japanese","君を愛してる"],["Chinese","我永远爱你"],["Korean","영원히 사랑해"],["Scottish Gaelic","Tha gaol agam ort"],["Welsh","Rwy’n dy garu di"],
+["Breton","Da garout a ran"],["Basque","Maite zaitut"],["Catalan","T’estimo"],["Galician","Quérote"],
+["Maltese","Inħobbok"],["Luxembourgish","Ech hunn dech gär"],["Latin","Te amo"],["Esperanto","Mi amas vin"],
+["Haitian Creole","Mwen renmen ou"],["Quechua","Kuyayki"],["Guarani","Rohayhu"],["Nahuatl","Nimitztlazohtla"],
+["Navajo","Ayóó anííníshní"],["Greenlandic","Asavakkit"],["Cherokee","ᎬᎨᏳᎢ"]
+];
+
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+const label = document.getElementById('label');
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// ---------- Heart: pack phrases inside the curve (x²+y²−1)³ − x²y³ ≤ 0 ----------
+const HS = 172, HEART_Y = -192;   // size and height of the heart diamond
+const TABLE = 0.88, DEPTH = 60;   // flat face size and half thickness
+const f = (x, y) => Math.pow(x*x + y*y - 1, 3) - x*x*y*y*y;
+const FONT = s => `600 ${s}px system-ui, "Segoe UI", "Noto Sans", sans-serif`;
+let heart = [];
+
+function pack(size, list) {
+  const items = [], S = HS*TABLE*0.97, gap = size * 0.5, rowH = size * 1.3;
+  const cy = HEART_Y - (1 - TABLE)*HS*0.1;
+  let n = 0;
+  ctx.font = FONT(size);
+  for (let py = -1.22*S; py < S; py += rowH) {
+    const y = -(py + rowH/2) / S, spans = [];
+    let from = null;
+    for (let px = -1.2*S; px <= 1.2*S; px += 2) {
+      const inside = f(px / S, y) <= 0;
+      if (inside && from === null) from = px;
+      if (!inside && from !== null) { spans.push([from, px - 2]); from = null; }
+    }
+    for (const [a, b] of spans) {
+      const row = []; let used = 0;
+      while (true) {
+        const [lang, text] = list[n % list.length];
+        const w = ctx.measureText(text).width;
+        if (used + w > b - a) break;
+        row.push({lang, text, w}); used += w + gap; n++;
+      }
+      if (!row.length) continue;
+      const extra = (b - a - (used - gap)) / (row.length + 1);
+      let x = a + extra;
+      for (const it of row) {
+        items.push({...it, size, x: x + it.w/2, y: cy - y*S,
+                    hue: rand(340, 356), light: rand(68, 88)});
+        x += it.w + gap + extra;
+      }
+    }
+  }
+  return {items, count: n};
+}
+
+function buildHeart() {
+  // face 0 is the front, face 1 is the back; spinning shows every language
+  heart = [0, 1].map(face => {
+    const list = LOVE.filter((_, i) => i % 2 === face);
+    for (let s = 16; ; s -= 0.25) {
+      const r = pack(s, list);
+      if (r.count >= list.length || s <= 5) return r.items;
+    }
+  });
+}
+
+// ---------- The diamond: a heart-shaped outline with flat faces and cut facets ----------
+const N = 32, outline = [];
+for (let i = 0; i < N; i++) {
+  const a = Math.PI/2 - i / N * Math.PI*2, dx = Math.cos(a), dy = Math.sin(a);
+  let lo = 0, hi = 2;
+  for (let k = 0; k < 30; k++) {
+    const m = (lo + hi) / 2;
+    f(dx*m, 0.1 + dy*m) <= 0 ? lo = m : hi = m;
+  }
+  outline.push([dx*lo, 0.1 + dy*lo]);
+}
+const at = (i, k, z) => {
+  const [x, y] = outline[((i % N) + N) % N];
+  return [x*k*HS, HEART_Y - (0.1 + (y - 0.1)*k)*HS, z];
+};
+const facets = [], edges = [];
+for (const side of [1, -1]) {
+  const center = at(0, 0, side*DEPTH);
+  for (let i = 0; i < N; i += 2) {
+    const g0 = at(i, 1, 0), g1 = at(i+1, 1, 0), g2 = at(i+2, 1, 0);
+    const t0 = at(i, TABLE, side*DEPTH*0.8), t2 = at(i+2, TABLE, side*DEPTH*0.8);
+    const m = at(i+1, 0.95, side*DEPTH*0.55);
+    facets.push([t0, g0, m], [g0, g1, m], [g1, g2, m], [g2, t2, m], [t2, t0, m], [t0, t2, center]);
+    edges.push([t0, t2], [t0, g0], [t0, m], [t2, m], [g0, m], [g1, m], [g2, m]);
+  }
+}
+for (let i = 0; i < N; i++) edges.push([at(i, 1, 0), at(i+1, 1, 0)]);
+
+function drawDiamond(t, cos, sin) {
+  const P = v => project(v[0], v[1], v[2], cos, sin);
+  // facets stay clear and only flash when they catch the light
+  facets.forEach((tri, n) => {
+    const [a, b, c] = tri.map(P);
+    const flash = Math.pow(Math.max(0, Math.sin(n*2.39 + cos*5 + sin*7 + t*1.1)), 6);
+    ctx.fillStyle = `rgba(255,215,232,${0.012 + 0.17*flash})`;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.fill();
+  });
+  // glowing cut lines: a wide soft pass, then a thin bright one
+  for (const [width, color] of [[4, 'rgba(255,60,120,0.09)'], [0.8, 'rgba(255,190,212,0.42)']]) {
+    ctx.lineWidth = width; ctx.strokeStyle = color; ctx.beginPath();
+    for (const [u, v] of edges) {
+      const a = P(u), b = P(v);
+      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+    }
+    ctx.stroke();
+  }
+  // brilliant sparkles on the corners
+  for (let i = 0; i < N; i += 3) {
+    const a = Math.pow(Math.max(0, Math.sin(t*2.2 + i*1.7)), 16);
+    if (a > 0.05) { const p = P(at(i, 1, 0)); glint(p.x, p.y, 4 + 13*a, a); }
+  }
+}
+
+// ---------- Glow: draw each glowing text once, then reuse the picture ----------
+const cache = new Map();
+function glow(text, font, size, color, halo, blur) {
+  const key = text + font + color;
+  let g = cache.get(key);
+  if (!g) {
+    const c = document.createElement('canvas'), x = c.getContext('2d'), res = 2;
+    x.font = font;
+    const w = x.measureText(text).width + blur*4, h = size*1.8 + blur*4;
+    c.width = Math.ceil(w*res); c.height = Math.ceil(h*res);
+    x.scale(res, res); x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.shadowColor = halo; x.shadowBlur = blur*res; x.fillStyle = color;
+    x.fillText(text, w/2, h/2); x.fillText(text, w/2, h/2);   // twice = stronger glow
+    cache.set(key, g = {c, w, h});
+  }
+  return g;
+}
+function put(g, x, y, sx = 1, sy = sx) {
+  ctx.drawImage(g.c, x - g.w*sx/2, y - g.h*sy/2, g.w*sx, g.h*sy);
+}
+
+// ---------- Ring: a tight band of F, plus four prongs holding the heart ----------
+const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+const R = 190, TUBE = 22, RING_Y = 224, ring = [];
+for (let i = 0; i < 96; i++) {
+  for (let j = 0; j < 11; j++) {
+    const u = (i + (j % 2) * 0.5) / 96 * Math.PI*2, v = j / 11 * Math.PI*2;
+    // "when": the band draws itself from the bottom up, on both sides at once
+    const fromBottom = Math.abs(Math.atan2(Math.cos(u), Math.sin(u))) / Math.PI;
+    ring.push({
+      x: (R + TUBE*Math.cos(v)) * Math.cos(u), y: RING_Y + (R + TUBE*Math.cos(v)) * Math.sin(u),
+      z: TUBE * Math.sin(v),
+      nx: Math.cos(v)*Math.cos(u), ny: Math.cos(v)*Math.sin(u), nz: Math.sin(v),
+      when: 0.3 + fromBottom*3.4, size: 12
+    });
+  }
+}
+const TOP = RING_Y - R - TUBE;
+for (let k = 0; k < 4; k++) {
+  const a = (k + 0.5) / 4 * Math.PI*2;
+  for (let i = 0; i <= 26; i++) {
+    const q = i / 26, spread = 14 + 58*Math.pow(q, 1.3);
+    for (let j = 0; j < 5; j++) {
+      const b = j / 5 * Math.PI*2, nx = Math.cos(b), nz = Math.sin(b);
+      ring.push({x: Math.cos(a)*spread + nx*5, y: TOP + 10 - q*105, z: Math.sin(a)*spread*0.7 + nz*5,
+                 nx, ny: 0, nz, when: 3.7 + q*0.9, size: 9});
+    }
+  }
+}
+
+// small glowing letters and numbers floating across the background
+const dust = Array.from({length: 420}, () => ({
+  x: Math.random(), y: Math.random(), size: Math.round(rand(5, 10)), speed: rand(.004, .018),
+  ch: CHARS[Math.floor(rand(0, CHARS.length))], phase: rand(0, 7)
+}));
+
+// ---------- View and input ----------
+let scale = 1, ox = 0, oy = 0, drag = null, userYaw = 0, shown = [], start = null, lastTap = 0;
+
+function resize() {
+  const d = window.devicePixelRatio || 1;
+  canvas.width = innerWidth * d; canvas.height = innerHeight * d;
+  scale = Math.min(innerWidth / 620, innerHeight / 940);
+  ox = innerWidth / 2; oy = innerHeight / 2 - 18 * scale;
+}
+addEventListener('resize', resize);
+
+canvas.addEventListener('pointerdown', e => {
+  if (e.timeStamp - lastTap < 300) start = null;   // double-tap: draw it again
+  lastTap = e.timeStamp;
+  drag = {x: e.clientX, yaw: userYaw};
+  canvas.setPointerCapture(e.pointerId);
+  const mx = (e.clientX - ox) / scale, my = (e.clientY - oy) / scale;
+  const hit = shown.find(p => Math.abs(mx - p.sx) < p.hw && Math.abs(my - p.sy) < p.hh);
+  if (hit) label.textContent = `${hit.text}  —  ${hit.lang}`;
+});
+canvas.addEventListener('pointermove', e => {
+  if (drag) userYaw = drag.yaw + (e.clientX - drag.x) * 0.01;
+});
+addEventListener('pointerup', () => drag = null);
+addEventListener('pointercancel', () => drag = null);
+
+// ---------- Animation ----------
+function project(x, y, z, cos, sin) {
+  const X = x*cos + z*sin, Z = -x*sin + z*cos, k = 1100 / (1100 - Z);
+  return {x: X*k, y: y*k, z: Z, k};
+}
+function glint(x, y, r, a) {
+  ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = 0.8;
+  ctx.shadowColor = '#cfe0ff'; ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.moveTo(x, y - r*1.6); ctx.lineTo(x, y + r*1.6);
+  ctx.stroke(); ctx.shadowBlur = 0;
+}
+
+function frame(ms) {
+  if (start === null) start = ms;
+  const t = (ms - start) / 1000, d = window.devicePixelRatio || 1;
+  // the ring turns all the way round once it has been drawn
+  const yaw = Math.max(0, t - 5.5) * Math.PI*2/11 + userYaw, cos = Math.cos(yaw), sin = Math.sin(yaw);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+  // background characters
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  for (const q of dust) {
+    const x = q.x*innerWidth + Math.sin(t*0.5 + q.phase)*14;
+    const y = (((q.y - t*q.speed) % 1 + 1) % 1) * (innerHeight + 40) - 20;
+    ctx.globalAlpha = 0.25 + 0.6*Math.pow(Math.sin(t*1.3 + q.phase), 2);
+    put(glow(q.ch, `${q.size}px monospace`, q.size, '#e4ecff', '#8fb4ff', 6), x, y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.setTransform(d*scale, 0, 0, d*scale, d*ox, d*oy);
+
+  // thin orbiting trails around the ring
+  for (let k = 0; k < 4; k++) {
+    const tilt = (k % 2 ? 1 : -1) * (0.45 + 0.25*(k > 1));
+    for (let i = 0; i < 90; i++) {
+      const a = i / 90 * Math.PI*2;
+      const ex = 300*Math.cos(a), ey = 75*Math.sin(a);
+      const p = project(ex*Math.cos(tilt), 120 + ex*Math.sin(tilt) + ey, ey*1.6, cos, sin);
+      const head = (((a / (Math.PI*2) - t*0.12 - k*0.25) % 1) + 1) % 1;
+      ctx.fillStyle = `rgba(210,222,250,${Math.min(1, Math.max(0, t - 4)) * (0.06 + 0.6*Math.pow(head, 6))})`;
+      ctx.fillRect(p.x, p.y, 1.8, 1.8);
+    }
+  }
+
+  // silver glowing F ring and prongs
+  const pts = [];
+  for (const g of ring) {
+    const age = t - g.when;
+    if (age < 0) continue;
+    const p = project(g.x, g.y, g.z, cos, sin);
+    const rx = g.nx*cos + g.nz*sin, rz = -g.nx*sin + g.nz*cos;
+    const lit = Math.max(0, -0.45*rx - 0.55*g.ny + 0.7*rz);
+    pts.push({...p, size: g.size, lit: age < 0.25 ? 1 : lit});
+  }
+  pts.sort((a, b) => a.z - b.z);
+  const shade = ['#4b5263', '#6d768a', '#929bb0', '#b9c1d4', '#dfe5f2', '#ffffff'];
+  for (const p of pts) {
+    const n = Math.min(5, Math.floor(p.lit * 5.5));
+    put(glow('F', `bold ${p.size}px monospace`, p.size, shade[n], n > 2 ? '#bcd2ff' : '#6b7fa8', 1 + n*0.7),
+        p.x, p.y, p.k);
+  }
+  // faint reflection under the ring
+  ctx.globalAlpha = 0.1;
+  const floor = RING_Y + R + TUBE + 8;
+  for (let i = 0; i < pts.length; i += 3) {
+    const p = pts[i], y = 2*floor - p.y;
+    if (y < floor + 70) put(glow('F', 'bold 9px monospace', 9, '#aab6d0', '#6b7fa8', 3), p.x, y);
+  }
+  ctx.globalAlpha = 1;
+  // sparkles
+  for (let i = 7; i < pts.length; i += 97) {
+    const p = pts[i], a = Math.pow(Math.max(0, Math.sin(t*2.4 + i)), 14);
+    if (a > 0.05 && p.lit > 0.5) glint(p.x, p.y, 4 + 14*a, a);
+  }
+
+  // the heart diamond turns with the ring as one piece
+  const rise = Math.min(1, Math.max(0, (t - 4.4) / 2.4));   // appears from the tip upward
+  const edge = HEART_Y + HS - rise * (HS*2.3 + 20);
+  shown = [];
+  if (rise > 0) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-500, edge, 1000, 1000); ctx.clip();
+    drawDiamond(t, cos, sin);
+    for (const face of [0, 1]) {
+      const dir = face ? -1 : 1, facing = cos*dir;
+      if (facing < 0.08) continue;
+      ctx.globalAlpha = Math.min(1, (facing - 0.08) * 2.5);
+      for (const h of heart[face]) {
+        const p = project(h.x*dir, h.y, DEPTH*0.85*dir, cos, sin);
+        const color = `hsl(${Math.round(h.hue)} 100% ${Math.round(h.light/4)*4}%)`;
+        put(glow(h.text, FONT(h.size), h.size, color, '#ff1f5a', 5), p.x, p.y, p.k*facing, p.k);
+        if (h.y >= edge) shown.push({sx: p.x, sy: p.y, hw: h.w/2*facing, hh: h.size*0.6, text: h.text, lang: h.lang});
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+  requestAnimationFrame(frame);
+}
+
+resize();
+buildHeart();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
